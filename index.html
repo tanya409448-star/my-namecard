@@ -1092,7 +1092,7 @@
   }
 
   function renderCards() {
-    $("countPill").textContent = state.cards.length + "장";
+    $("countPill").textContent = "받은 명함 " + state.cards.length + "장";
     const grid = $("cardGrid");
     const list = filteredCards();
 
