@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>내 명함 (앞·뒤)</title>
+<meta name="description" content="내 명함 앞면·뒷면을 저장해 두고 버튼 한 번에 2장을 함께 보냅니다. 받은 명함첩도 함께.">
+<meta name="theme-color" content="#1F3A52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="내 명함">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png" type="image/png">
+<style>
+  :root {
+    --bg: #F6F3EC;
+    --bg-elev: #FFFFFF;
+    --bg-soft: #EDE8DE;
+    --ink: #1D2430;
+    --ink-muted: #646A73;
+    --ink-faint: #989DA4;
+    --line: rgba(29, 36, 48, 0.10);
+    --accent: #1F3A52;
+    --accent-ink: #FFFFFF;
+    --gold: #B07D3C;
+    --gold-soft: rgba(176, 125, 60, 0.12);
+    --danger: #C2413B;
+    --shadow: 0 2px 10px rgba(29, 36, 48, 0.06), 0 1px 2px rgba(29, 36, 48, 0.04);
+    --radius: 14px;
+    --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --font-serif: "Hahmlet", "Pretendard", serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141311;
+      --bg-elev: #1E1D1A;
+      --bg-soft: #282621;
+      --ink: #F2EFE9;
+      --ink-muted: #A7A298;
+      --ink-faint: #736F66;
+      --line: rgba(242, 239, 233, 0.10);
+      --accent: #C79A5B;
+      --accent-ink: #141311;
+      --gold: #D4A96A;
+      --gold-soft: rgba(212, 169, 106, 0.15);
+      --danger: #E06C65;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body { min-height: 100vh; }
+
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 18px 16px calc(96px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- header ---------- */
+  .header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 12px; margin-bottom: 16px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-kicker {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--gold); margin-bottom: 2px;
+  }
+  .brand-title {
+    margin: 0; font-family: var(--font-serif); font-size: 26px;
+    font-weight: 700; letter-spacing: -0.02em;
+  }
+  .count-pill {
+    font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted);
+    background: var(--bg-soft); padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+  }
+
+  /* ---------- my card ---------- */
+  .mycard-box {
+    background: var(--bg-elev);
+    border: 1px solid rgba(176, 125, 60, 0.35);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .mycard-head { margin-bottom: 12px; }
+  .mycard-title {
+    margin: 0; font-family: var(--font-serif); font-size: 18px; font-weight: 700;
+  }
+  .mycard-sub {
+    font-size: 12.5px; color: var(--ink-muted); margin-top: 3px; word-break: break-all;
+  }
+
+  .mycard-slots {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;
+  }
+  .slot {
+    position: relative; aspect-ratio: 1.62 / 1;
+    border-radius: 12px; border: 1.5px dashed var(--line);
+    background: var(--bg); overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; cursor: pointer; min-height: 0;
+  }
+  .slot.filled { border-style: solid; border-color: rgba(176, 125, 60, 0.45); }
+  .slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .slot-badge {
+    position: absolute; left: 6px; top: 6px; z-index: 2;
+    font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: rgba(29, 36, 48, 0.72); color: #fff;
+  }
+  .slot-empty { padding: 6px; }
+  .slot-empty strong {
+    display: block; font-size: 13px; color: var(--ink); margin-bottom: 6px;
+  }
+  .slot-empty .hint { font-size: 11px; color: var(--ink-faint); display: block; margin-bottom: 7px; }
+  .slot-chips { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+  .slot-chip {
+    border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink);
+    font-family: var(--font-sans); font-size: 11.5px; font-weight: 600;
+    padding: 5px 9px; border-radius: 8px; cursor: pointer;
+  }
+  .slot-actions {
+    position: absolute; right: 6px; bottom: 6px; display: flex; gap: 4px; z-index: 2;
+  }
+  .slot-mini-btn {
+    border: 0; border-radius: 7px; background: rgba(29, 36, 48, 0.76); color: #fff;
+    font-family: var(--font-sans); font-size: 11px; padding: 4px 8px; cursor: pointer;
+  }
+  .slot-busy {
+    position: absolute; inset: 0; background: rgba(255,255,255,0.82); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;
+  }
+  @media (prefers-color-scheme: dark) { .slot-busy { background: rgba(20,19,17,0.82); } }
+
+  .mycard-info {
+    display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 11.5px; color: var(--ink-faint); margin-bottom: 10px; padding: 0 2px;
+  }
+
+  .btn-send-main {
+    width: 100%; height: 52px; border: 0; border-radius: 13px;
+    background: var(--accent); color: var(--accent-ink);
+    font-family: var(--font-sans); font-size: 16px; font-weight: 700;
+    cursor: pointer; letter-spacing: -0.01em;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    box-shadow: 0 6px 18px rgba(31, 58, 82, 0.20);
+  }
+  .btn-send-main:active { transform: scale(0.99); }
+  .btn-send-main:disabled {
+    opacity: 0.42; cursor: default; box-shadow: none;
+  }
+  .send-hint {
+    font-size: 12px; color: var(--ink-muted); text-align: center; margin-top: 8px;
+    min-height: 17px; line-height: 1.4;
+  }
+  .send-hint.warn { color: var(--gold); }
+  .send-hint.ok { color: #2E7D5B; }
+  @media (prefers-color-scheme: dark) { .send-hint.ok { color: #7FC7A6; } }
+
+  .one-by-one {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
+    font-size: 11.5px; color: var(--ink-faint);
+  }
+  .one-by-one .lbl { margin-right: auto; }
+  .one-by-one button {
+    border: 1px solid var(--line); background: transparent; color: var(--ink-muted);
+    font-family: var(--font-sans); font-size: 11.5px; padding: 5px 9px;
+    border-radius: 8px; cursor: pointer;
+  }
+
+  /* ---------- install ---------- */
+  .install-box {
+    background: var(--bg-soft); border-radius: 14px; padding: 12px 14px;
+    margin-bottom: 20px; font-size: 12.5px; color: var(--ink-muted);
+  }
+  .install-box b { color: var(--ink); font-weight: 600; }
+  .install-title { font-weight: 700; color: var(--ink); font-size: 13px; margin-bottom: 4px; }
+  .install-btn {
+    margin-top: 9px; border: 0; border-radius: 9px; background: var(--accent);
+    color: var(--accent-ink); font-family: var(--font-sans); font-size: 12.5px;
+    font-weight: 600; padding: 8px 12px; cursor: pointer;
+  }
+
+  /* ---------- section ---------- */
+  .section-label {
+    font-size: 12px; font-weight: 700; color: var(--ink-muted);
+    letter-spacing: 0.04em; margin: 6px 0 10px;
+  }
+
+  .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .search-row { display: flex; gap: 8px; align-items: center; }
+  .search-box { flex: 1; min-width: 0; position: relative; }
+  .search-box input {
+    width: 100%; height: 42px; padding: 0 36px 0 38px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink);
+    font-family: var(--font-sans); font-size: 14px; outline: none;
+  }
+  .search-box input:focus { border-color: var(--gold); }
+  .search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--ink-faint); pointer-events: none;
+  }
+  .search-clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    border: 0; background: transparent; color: var(--ink-muted); font-size: 16px;
+    padding: 4px 6px; cursor: pointer; display: none;
+  }
+  .search-clear.show { display: block; }
+
+  .chips {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+    scrollbar-width: none; min-width: 0;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; border: 1px solid var(--line); background: var(--bg-elev);
+    color: var(--ink-muted); font-family: var(--font-sans); font-size: 13px;
+    font-weight: 500; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  }
+  .chip.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+  /* ---------- grid ---------- */
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 920px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  .bcard {
+    position: relative; background: var(--bg-elev); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px 16px 14px; box-shadow: var(--shadow);
+    cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+    min-height: 148px; transition: transform 0.12s ease; overflow: hidden;
+  }
+  .bcard:active { transform: scale(0.985); }
+  .bcard::before {
+    content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--gold); opacity: 0.85;
+  }
+  .bcard-top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 10px; padding-left: 6px;
+  }
+  .bcard-company { font-size: 12px; font-weight: 600; color: var(--gold); margin-bottom: 4px; }
+  .bcard-name {
+    font-family: var(--font-serif); font-size: 19px; font-weight: 700;
+    color: var(--ink); margin: 0; line-height: 1.25;
+  }
+  .bcard-role { font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+  .bcard-thumb {
+    width: 48px; height: 32px; border-radius: 6px; object-fit: cover;
+    border: 1px solid var(--line); flex-shrink: 0; background: var(--bg-soft);
+  }
+  .bcard-bottom {
+    padding-left: 6px; margin-top: 14px; padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    display: flex; justify-content: space-between; align-items: flex-end;
+    gap: 8px; font-size: 12.5px;
+  }
+  .bcard-contact { min-width: 0; color: var(--ink-muted); display: flex; flex-direction: column; gap: 2px; }
+  .bcard-phone { font-family: var(--font-mono); color: var(--ink); font-weight: 500; }
+  .bcard-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bcard-cat {
+    flex-shrink: 0; font-size: 11px; padding: 3px 8px; border-radius: 6px;
+    background: var(--bg-soft); color: var(--ink-muted); font-weight: 500;
+  }
+
+  .empty {
+    text-align: center; padding: 40px 20px 74px; color: var(--ink-muted);
+    background: var(--bg-elev); border: 1px dashed var(--line);
+    border-radius: var(--radius); font-size: 13.5px; line-height: 1.6;
+  }
+  .empty b { color: var(--ink); }
+
+  .footer-tools {
+    margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+  }
+  .tool-btn {
+    border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink-muted);
+    font-family: var(--font-sans); font-size: 12.5px; padding: 8px 12px;
+    border-radius: 10px; cursor: pointer;
+  }
+
+  /* ---------- fab ---------- */
+  .fab {
+    position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom));
+    height: 52px; padding: 0 18px; border-radius: 999px; border: 0;
+    background: var(--accent); color: var(--accent-ink);
+    font-family: var(--font-sans); font-size: 15px; font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.22); cursor: pointer;
+    display: flex; align-items: center; gap: 6px; z-index: 20;
+  }
+
+  /* ---------- modal ---------- */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
+    display: none; align-items: flex-end; justify-content: center; z-index: 50;
+  }
+  .backdrop.open { display: flex; }
+  @media (min-width: 640px) { .backdrop { align-items: center; padding: 20px; } }
+
+  .sheet {
+    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    background: var(--bg-elev); border-radius: 20px 20px 0 0;
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 30px rgba(0,0,0,0.2);
+  }
+  @media (min-width: 640px) { .sheet { border-radius: 18px; padding: 22px; } }
+
+  .sheet-head {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+  }
+  .sheet-title { margin: 0; font-family: var(--font-serif); font-size: 19px; font-weight: 700; }
+  .close-btn {
+    border: 0; background: var(--bg-soft); color: var(--ink-muted);
+    width: 32px; height: 32px; border-radius: 999px; font-size: 16px; cursor: pointer;
+  }
+
+  .detail-photo {
+    width: 100%; max-height: 240px; object-fit: contain; background: var(--bg-soft);
+    border-radius: 12px; margin-bottom: 14px; border: 1px solid var(--line);
+  }
+  .detail-box {
+    background: var(--bg); border-radius: 12px; padding: 14px; margin-bottom: 14px;
+    border: 1px solid var(--line);
+  }
+  .detail-row {
+    display: flex; justify-content: space-between; gap: 10px; padding: 6px 0;
+    border-bottom: 1px solid var(--line); font-size: 13.5px;
+  }
+  .detail-row:last-child { border-bottom: 0; }
+  .detail-lbl { color: var(--ink-muted); flex-shrink: 0; }
+  .detail-val { text-align: right; word-break: break-all; }
+
+  .quick-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .qbtn {
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 10px 8px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg-elev); color: var(--ink); text-decoration: none;
+    font-family: var(--font-sans); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .qbtn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .qbtn[disabled] { opacity: 0.4; cursor: default; }
+
+  .edit-actions { display: flex; gap: 8px; justify-content: flex-end; padding-top: 8px; }
+  .btn-ghost {
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+    padding: 9px 14px; border-radius: 10px; font-size: 13.5px; cursor: pointer;
+    font-family: var(--font-sans);
+  }
+  .btn-danger {
+    border: 1px solid rgba(194, 65, 59, 0.35); background: rgba(194, 65, 59, 0.08);
+    color: var(--danger); padding: 9px 14px; border-radius: 10px;
+    font-size: 13.5px; cursor: pointer; font-family: var(--font-sans);
+  }
+
+  .form-group { margin-bottom: 12px; }
+  .form-label {
+    display: block; font-size: 12px; font-weight: 600; color: var(--ink-muted); margin-bottom: 5px;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); font-family: var(--font-sans);
+    font-size: 14px; outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--gold); }
+  .form-textarea { min-height: 70px; resize: vertical; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .photo-picker { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .photo-preview {
+    width: 68px; height: 44px; border-radius: 8px; object-fit: cover;
+    background: var(--bg-soft); border: 1px solid var(--line); display: none;
+  }
+  .photo-preview.show { display: block; }
+  .btn-submit {
+    width: 100%; height: 44px; border: 0; border-radius: 12px; background: var(--accent);
+    color: var(--accent-ink); font-family: var(--font-sans); font-size: 15px;
+    font-weight: 600; cursor: pointer; margin-top: 6px;
+  }
+
+  .view-photo {
+    width: 100%; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--bg-soft); display: block; margin-bottom: 12px;
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom));
+    transform: translateX(-50%); background: var(--ink); color: var(--bg);
+    padding: 9px 16px; border-radius: 999px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 80;
+    max-width: calc(100vw - 32px); text-align: center; line-height: 1.4;
+  }
+  .toast.show { opacity: 0.96; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="header">
+    <div>
+      <div class="brand-kicker">MY NAME CARD</div>
+      <h1 class="brand-title">내 명함</h1>
+    </div>
+    <div class="count-pill" id="countPill">0장</div>
+  </header>
+
+  <!-- ============ 내 명함 (앞 · 뒤) ============ -->
+  <section class="mycard-box" aria-label="내 명함 앞면과 뒷면">
+    <div class="mycard-head">
+      <h2 class="mycard-title">🪪 내 명함 (앞 · 뒤)</h2>
+      <div class="mycard-sub">이정아 · 010-8854-4879 · tanya409448@gmail.com</div>
+    </div>
+
+    <div class="mycard-slots">
+      <div class="slot" id="slotFront" data-side="front" role="button" tabindex="0" aria-label="내 명함 앞면">
+        <span class="slot-badge">앞면</span>
+        <img id="imgFront" alt="내 명함 앞면" hidden>
+        <div class="slot-empty" id="emptyFront">
+          <strong>명함 앞면</strong>
+          <span class="hint">사진을 찍거나 골라 주세요</span>
+          <div class="slot-chips">
+            <button class="slot-chip" type="button" data-act="cam">📷 찍기</button>
+            <button class="slot-chip" type="button" data-act="pick">🖼️ 고르기</button>
+          </div>
+        </div>
+        <div class="slot-actions" id="actFront" hidden>
+          <button class="slot-mini-btn" type="button" data-act="change">변경</button>
+          <button class="slot-mini-btn" type="button" data-act="clear">삭제</button>
+        </div>
+      </div>
+
+      <div class="slot" id="slotBack" data-side="back" role="button" tabindex="0" aria-label="내 명함 뒷면">
+        <span class="slot-badge">뒷면</span>
+        <img id="imgBack" alt="내 명함 뒷면" hidden>
+        <div class="slot-empty" id="emptyBack">
+          <strong>명함 뒷면</strong>
+          <span class="hint">사진을 찍거나 골라 주세요</span>
+          <div class="slot-chips">
+            <button class="slot-chip" type="button" data-act="cam">📷 찍기</button>
+            <button class="slot-chip" type="button" data-act="pick">🖼️ 고르기</button>
+          </div>
+        </div>
+        <div class="slot-actions" id="actBack" hidden>
+          <button class="slot-mini-btn" type="button" data-act="change">변경</button>
+          <button class="slot-mini-btn" type="button" data-act="clear">삭제</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mycard-info">
+      <span id="sizesInfo">앞면·뒷면을 올려 두면 이 폰에 저장돼요</span>
+      <span id="lastSentInfo"></span>
+    </div>
+
+    <button class="btn-send-main" id="sendBothBtn" type="button" disabled>
+      📤 내 명함 보내기 (앞·뒤 2장)
+    </button>
+    <div class="send-hint" id="sendHint">앞면과 뒷면을 모두 올리면 두 장이 한 번에 전송돼요</div>
+
+    <div class="one-by-one" id="oneByOne" hidden>
+      <span class="lbl">한 장만 필요할 때</span>
+      <button type="button" data-side="front" id="sendFrontOnly">앞면만</button>
+      <button type="button" data-side="back" id="sendBackOnly">뒷면만</button>
+    </div>
+  </section>
+
+  <!-- ============ 홈 화면 설치 안내 ============ -->
+  <section class="install-box" id="installBox">
+    <div class="install-title">📲 휴대폰 홈 화면에 두고 쓰기</div>
+    <div>
+      <b>안드로이드 크롬</b>: 오른쪽 위 ⋮ → <b>앱 설치</b>(또는 '홈 화면에 추가')<br>
+      <b>아이폰 사파리</b>: 아래 공유 버튼 → <b>홈 화면에 추가</b><br>
+      한 번 추가하면 인터넷 없이도 열려요.
+    </div>
+    <button class="install-btn" id="installBtn" type="button" hidden>홈 화면에 추가</button>
+  </section>
+
+  <!-- ============ 받은 명함첩 ============ -->
+  <div class="section-label">받은 명함첩</div>
+
+  <section class="controls">
+    <div class="search-row">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input id="searchInput" type="search" placeholder="이름, 회사, 직함, 메모 검색..." autocomplete="off">
+        <button class="search-clear" id="searchClear" type="button" aria-label="검색어 지우기">✕</button>
+      </div>
+    </div>
+    <div class="chips" id="catChips">
+      <button class="chip active" data-cat="전체" type="button">전체</button>
+      <button class="chip" data-cat="기관·협회" type="button">기관·협회</button>
+      <button class="chip" data-cat="강의·교육" type="button">강의·교육</button>
+      <button class="chip" data-cat="기업·지인" type="button">기업·지인</button>
+      <button class="chip" data-cat="기타" type="button">기타</button>
+    </div>
+  </section>
+
+  <main class="grid" id="cardGrid"></main>
+
+  <div class="footer-tools">
+    <button class="tool-btn" id="exportVcfBtn" type="button">📇 전체 연락처(.vcf) 저장</button>
+    <button class="tool-btn" id="exportJsonBtn" type="button">💾 백업(.json) 내보내기</button>
+    <button class="tool-btn" id="importJsonBtn" type="button">📥 백업 불러오기</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+</div>
+
+<button class="fab" id="addBtn" type="button">＋ 새 명함</button>
+
+<!-- 내 명함 크게 보기 -->
+<div class="backdrop" id="viewModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="내 명함 크게 보기">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="vTitle">내 명함</h2>
+      <button class="close-btn" id="vClose" type="button">✕</button>
+    </div>
+    <img class="view-photo" id="vPhoto" alt="내 명함 사진">
+    <div class="edit-actions">
+      <button class="btn-ghost" id="vChange" type="button">사진 바꾸기</button>
+      <button class="btn-danger" id="vClear" type="button">이 사진 삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- 받은 명함 상세 -->
+<div class="backdrop" id="detailModal">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="dTitle">명함 상세</h2>
+      <button class="close-btn" id="dClose" type="button">✕</button>
+    </div>
+    <img class="detail-photo" id="dPhoto" alt="명함 사진" hidden>
+    <div class="detail-box" id="dBody"></div>
+    <div class="quick-actions" id="dQuick"></div>
+    <div class="edit-actions" id="dActions"></div>
+  </div>
+</div>
+
+<!-- 새 명함 / 수정 -->
+<div class="backdrop" id="formModal">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="fTitle">새 명함 등록</h2>
+      <button class="close-btn" id="fClose" type="button">✕</button>
+    </div>
+    <form id="cardForm">
+      <input type="hidden" id="fId">
+      <div class="form-group">
+        <label class="form-label">명함 사진 (선택)</label>
+        <div class="photo-picker">
+          <button class="btn-ghost" id="fPhotoBtn" type="button" style="padding:7px 11px;font-size:12.5px">📷 사진 넣기</button>
+          <img id="fPhotoPreview" class="photo-preview" alt="미리보기">
+          <button id="fPhotoClear" type="button" class="btn-ghost" style="padding:5px 9px;font-size:12px;display:none">사진 빼기</button>
+          <input id="fPhotoInput" type="file" accept="image/*" hidden>
+          <input id="fPhotoCam" type="file" accept="image/*" capture="environment" hidden>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="fName">이름 *</label>
+          <input class="form-input" id="fName" required placeholder="예: 홍길동">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="fCat">분류</label>
+          <select class="form-select" id="fCat">
+            <option value="기관·협회">기관·협회</option>
+            <option value="강의·교육">강의·교육</option>
+            <option value="기업·지인">기업·지인</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="fCompany">소속 / 회사</label>
+          <input class="form-input" id="fCompany" placeholder="예: ○○협회">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="fRole">직함 / 부서</label>
+          <input class="form-input" id="fRole" placeholder="예: 선임연구원">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="fPhone">전화번호</label>
+          <input class="form-input" id="fPhone" type="tel" placeholder="010-0000-0000">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="fEmail">이메일</label>
+          <input class="form-input" id="fEmail" type="email" placeholder="name@example.com">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="fAddr">주소 / 홈페이지 (선택)</label>
+        <input class="form-input" id="fAddr" placeholder="예: 서울 강남구...">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="fMemo">만난 곳 · 메모</label>
+        <textarea class="form-textarea" id="fMemo" placeholder="어디서 만났는지, 후속 연락할 일 등"></textarea>
+      </div>
+      <button class="btn-submit" type="submit">저장하기</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const APP_VERSION = "1.0.0";
+  const ME = { name: "이정아", phone: "010-8854-4879", email: "tanya409448@gmail.com" };
+  const CARDS_KEY = "namecard-book:cards:v1";
+  const META_KEY = "namecard-book:meta:v1";
+  const LS_PHOTO_PREFIX = "namecard-book:photo:";
+  const IDB_NAME = "my-namecard";
+  const IDB_STORE = "photos";
+
+  const state = {
+    front: null,          // { blob, w, h, savedAt }
+    back: null,
+    cardPhotos: new Map(),// id -> blob
+    urls: new Map(),      // key -> objectURL
+    cards: [],
+    activeCat: "전체",
+    q: "",
+    detailId: null,
+    delConfirm: false,
+    editingId: null,
+    formPhotoBlob: null,
+    formPhotoCleared: false,
+    viewSide: null,
+    lastShare: null,
+    installPrompt: null
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  /* ------------------------------------------------------------ 공통 */
+  function esc(str) {
+    return String(str == null ? "" : str).replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  let toastTimer = null;
+  function showToast(msg, ms) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), ms || 2400);
+  }
+
+  function fmtBytes(n) {
+    if (!n && n !== 0) return "";
+    if (n < 1024) return n + "B";
+    if (n < 1024 * 1024) return Math.round(n / 1024) + "KB";
+    return (n / 1024 / 1024).toFixed(1) + "MB";
+  }
+
+  function dateLabel(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    const p = (n) => (n < 10 ? "0" + n : "" + n);
+    return (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  /* ------------------------------------------------------------ IndexedDB */
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) { reject(new Error("no-indexeddb")); return; }
+      let req;
+      try { req = indexedDB.open(IDB_NAME, 1); } catch (e) { reject(e); return; }
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error("idb-open-failed"));
+    });
+  }
+  async function idbPut(key, value) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(value, key);
+      tx.oncomplete = () => { db.close(); resolve(true); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    });
+  }
+  async function idbGet(key) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const r = tx.objectStore(IDB_STORE).get(key);
+      r.onsuccess = () => { db.close(); resolve(r.result || null); };
+      r.onerror = () => { db.close(); reject(r.error); };
+    });
+  }
+  async function idbDel(key) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).delete(key);
+      tx.oncomplete = () => { db.close(); resolve(true); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    });
+  }
+  async function idbKeys() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const r = tx.objectStore(IDB_STORE).getAllKeys();
+      r.onsuccess = () => { db.close(); resolve(r.result || []); };
+      r.onerror = () => { db.close(); reject(r.error); };
+    });
+  }
+
+  /* ------------------------------------------------------------ 사진 저장 */
+  function dataUrlToBlob(dataUrl) {
+    const parts = String(dataUrl).split(",");
+    const mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/jpeg";
+    const bin = atob(parts[1]);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result));
+      fr.onerror = () => reject(fr.error);
+      fr.readAsDataURL(blob);
+    });
+  }
+
+  async function saveBlob(key, record) {
+    try {
+      await idbPut(key, record);
+      try { localStorage.removeItem(LS_PHOTO_PREFIX + key); } catch (e) {}
+      return { where: "idb" };
+    } catch (e) {
+      // IndexedDB를 못 쓰는 브라우저(사생활 보호 모드 등) → localStorage
+      const dataUrl = await blobToDataUrl(record.blob);
+      localStorage.setItem(LS_PHOTO_PREFIX + key, JSON.stringify({
+        dataUrl: dataUrl, w: record.w, h: record.h, savedAt: record.savedAt
+      }));
+      return { where: "ls" };
+    }
+  }
+
+  async function loadBlob(key) {
+    try {
+      const rec = await idbGet(key);
+      if (rec && rec.blob) return rec;
+    } catch (e) {}
+    try {
+      const raw = localStorage.getItem(LS_PHOTO_PREFIX + key);
+      if (raw) {
+        const o = JSON.parse(raw);
+        return { blob: dataUrlToBlob(o.dataUrl), w: o.w, h: o.h, savedAt: o.savedAt };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  async function deleteBlob(key) {
+    try { await idbDel(key); } catch (e) {}
+    try { localStorage.removeItem(LS_PHOTO_PREFIX + key); } catch (e) {}
+  }
+
+  /* ------------------------------------------------------------ 이미지 압축 (최대 1200px, JPEG 0.85) */
+  async function compressImage(file, maxEdge, quality) {
+    maxEdge = maxEdge || 1200;
+    quality = quality || 0.85;
+    let source = null;
+    try {
+      if (typeof createImageBitmap === "function") {
+        source = await createImageBitmap(file, { imageOrientation: "from-image" });
+      }
+    } catch (e) { source = null; }
+
+    if (!source) {
+      source = await new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("decode-failed")); };
+        img.src = url;
+      }).catch(() => null);
+    }
+    if (!source) {
+      // 브라우저가 읽지 못하는 형식(HEIC 등) → 원본 그대로 보관
+      return { blob: file, w: 0, h: 0, raw: true };
+    }
+
+    const w = source.width || source.naturalWidth;
+    const h = source.height || source.naturalHeight;
+    const scale = Math.min(1, maxEdge / Math.max(w, h));
+    const cw = Math.max(1, Math.round(w * scale));
+    const ch = Math.max(1, Math.round(h * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = cw;
+    canvas.height = ch;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(source, 0, 0, cw, ch);
+    if (source.close) { try { source.close(); } catch (e) {} }
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (!blob) return { blob: file, w: cw, h: ch, raw: true };
+    return { blob: blob, w: cw, h: ch, raw: false };
+  }
+
+  /* ------------------------------------------------------------ 내 명함 렌더 */
+  function setSlotImage(side, record) {
+    const img = $(side === "front" ? "imgFront" : "imgBack");
+    const empty = $(side === "front" ? "emptyFront" : "emptyBack");
+    const act = $(side === "front" ? "actFront" : "actBack");
+    const slot = $(side === "front" ? "slotFront" : "slotBack");
+    const urlKey = "my-" + side;
+
+    if (record && record.blob) {
+      const old = state.urls.get(urlKey);
+      if (old) { try { URL.revokeObjectURL(old); } catch (e) {} }
+      const url = URL.createObjectURL(record.blob);
+      state.urls.set(urlKey, url);
+      img.src = url;
+      img.hidden = false;
+      empty.hidden = true;
+      act.hidden = false;
+      slot.classList.add("filled");
+    } else {
+      const old = state.urls.get(urlKey);
+      if (old) { try { URL.revokeObjectURL(old); } catch (e) {} state.urls.delete(urlKey); }
+      img.removeAttribute("src");
+      img.hidden = true;
+      empty.hidden = false;
+      act.hidden = true;
+      slot.classList.remove("filled");
+    }
+  }
+
+  function renderMyCard() {
+    setSlotImage("front", state.front);
+    setSlotImage("back", state.back);
+
+    const both = !!(state.front && state.back);
+    const sendBtn = $("sendBothBtn");
+    sendBtn.disabled = !both;
+
+    const hint = $("sendHint");
+    hint.classList.remove("warn", "ok");
+    if (both) {
+      hint.textContent = "버튼을 누르면 앞면·뒷면 2장이 공유 시트에 함께 올라가요";
+    } else if (state.front || state.back) {
+      hint.classList.add("warn");
+      hint.textContent = (state.front ? "뒷면" : "앞면") + "을 올리면 두 장을 함께 보낼 수 있어요";
+    } else {
+      hint.textContent = "앞면과 뒷면을 모두 올리면 두 장이 한 번에 전송돼요";
+    }
+
+    const parts = [];
+    if (state.front) parts.push("앞면 " + (state.front.w ? state.front.w + "×" + state.front.h + " · " : "") + fmtBytes(state.front.blob.size));
+    if (state.back) parts.push("뒷면 " + (state.back.w ? state.back.w + "×" + state.back.h + " · " : "") + fmtBytes(state.back.blob.size));
+    $("sizesInfo").textContent = parts.length ? parts.join(" / ") : "앞면·뒷면을 올려 두면 이 폰에 저장돼요";
+
+    const oneRow = $("oneByOne");
+    oneRow.hidden = !(state.front || state.back);
+    $("sendFrontOnly").disabled = !state.front;
+    $("sendBackOnly").disabled = !state.back;
+
+    const meta = readMeta();
+    $("lastSentInfo").textContent = meta.lastSentAt ? "마지막 전송 " + dateLabel(meta.lastSentAt) : "";
+  }
+
+  function setSlotBusy(side, busy) {
+    const slot = $(side === "front" ? "slotFront" : "slotBack");
+    let busyEl = slot.querySelector(".slot-busy");
+    if (busy) {
+      if (!busyEl) {
+        busyEl = document.createElement("div");
+        busyEl.className = "slot-busy";
+        busyEl.textContent = "사진 준비 중…";
+        slot.appendChild(busyEl);
+      }
+    } else if (busyEl) {
+      busyEl.remove();
+    }
+  }
+
+  async function handleMyPhoto(side, file) {
+    if (!file) return;
+    setSlotBusy(side, true);
+    try {
+      const out = await compressImage(file, 1200, 0.85);
+      const record = { blob: out.blob, w: out.w, h: out.h, savedAt: Date.now(), raw: !!out.raw, type: out.blob.type };
+      await saveBlob("my:" + side, record);
+      state[side] = record;
+      renderMyCard();
+      showToast((side === "front" ? "앞면" : "뒷면") + " 사진을 저장했어요" + (out.raw ? " (원본 그대로)" : ""));
+    } catch (e) {
+      showToast("사진을 저장하지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      setSlotBusy(side, false);
+    }
+  }
+
+  async function clearMyPhoto(side) {
+    await deleteBlob("my:" + side);
+    state[side] = null;
+    renderMyCard();
+    showToast((side === "front" ? "앞면" : "뒷면") + " 사진을 지웠어요");
+  }
+
+  function openView(side) {
+    const rec = state[side];
+    if (!rec) return;
+    state.viewSide = side;
+    $("vTitle").textContent = "내 명함 " + (side === "front" ? "앞면" : "뒷면");
+    $("vPhoto").src = state.urls.get("my-" + side) || "";
+    $("viewModal").classList.add("open");
+  }
+
+  /* ------------------------------------------------------------ 보내기 */
+  function fileFor(side) {
+    const rec = state[side];
+    if (!rec || !rec.blob) return null;
+    const mime = rec.blob.type || "image/jpeg";
+    let ext = "jpg";
+    if (/png/i.test(mime)) ext = "png";
+    else if (/webp/i.test(mime)) ext = "webp";
+    else if (/heic|heif/i.test(mime)) ext = "heic";
+    const name = ME.name + "_명함_" + (side === "front" ? "앞면" : "뒷면") + "." + ext;
+    try {
+      return new File([rec.blob], name, { type: mime, lastModified: Date.now() });
+    } catch (e) {
+      const b = rec.blob.slice ? rec.blob.slice(0, rec.blob.size, mime) : rec.blob;
+      b.name = name;
+      return b;
+    }
+  }
+
+  function readMeta() {
+    try { return JSON.parse(localStorage.getItem(META_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function writeMeta(patch) {
+    const meta = Object.assign(readMeta(), patch);
+    try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {}
+    return meta;
+  }
+  function markSent(method) {
+    writeMeta({ lastSentAt: Date.now(), lastMethod: method });
+    renderMyCard();
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  async function shareFiles(files, title) {
+    // 공유 시트에 파일을 실어 보낸다. 안 되는 환경이면 저장(다운로드).
+    let canShare = false;
+    try {
+      canShare = !!(navigator.canShare && navigator.canShare({ files: files }));
+    } catch (e) { canShare = false; }
+
+    state.lastShare = {
+      at: Date.now(),
+      supported: canShare,
+      count: files.length,
+      names: files.map((f) => f.name)
+    };
+
+    if (canShare && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ files: files, title: title });
+        markSent("share");
+        showToast(files.length + "장을 공유 시트로 보냈어요");
+        return "share";
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          showToast("공유를 취소했어요");
+          return "abort";
+        }
+        // 그 밖의 오류 → 아래 저장으로 넘어간다
+      }
+    }
+
+    files.forEach((f, i) => {
+      setTimeout(() => triggerDownload(f, f.name), i * 450);
+    });
+    markSent("download");
+    showToast(files.length + "장을 사진첩(다운로드)에 저장했어요. 거기서 보내 주세요.");
+    return "download";
+  }
+
+  function sendBoth() {
+    const f = fileFor("front");
+    const b = fileFor("back");
+    if (!f || !b) {
+      showToast((f ? "뒷면" : "앞면") + " 사진이 없어요. 두 장을 모두 올려 주세요.");
+      return;
+    }
+    shareFiles([f, b], ME.name + " 명함");
+  }
+
+  function sendOne(side) {
+    const f = fileFor(side);
+    if (!f) return;
+    shareFiles([f], ME.name + " 명함 " + (side === "front" ? "앞면" : "뒷면"));
+  }
+
+  /* ------------------------------------------------------------ 받은 명함 데이터 */
+  function loadCards() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(CARDS_KEY) || "[]");
+      state.cards = Array.isArray(arr) ? arr.filter((c) => c && c.id && c.name) : [];
+    } catch (e) { state.cards = []; }
+    return state.cards;
+  }
+  function persistCards() {
+    try {
+      localStorage.setItem(CARDS_KEY, JSON.stringify(state.cards));
+      return true;
+    } catch (e) {
+      showToast("저장 공간이 부족해 명함을 저장하지 못했어요");
+      return false;
+    }
+  }
+
+  async function loadCardPhotos() {
+    state.cardPhotos.clear();
+    const withPhoto = state.cards.filter((c) => c.hasPhoto);
+    await Promise.all(withPhoto.map(async (c) => {
+      const rec = await loadBlob("card:" + c.id);
+      if (rec && rec.blob) state.cardPhotos.set(c.id, rec.blob);
+      else c.hasPhoto = false;
+    }));
+  }
+
+  function cardPhotoUrl(id) {
+    if (!state.cardPhotos.has(id)) return "";
+    const key = "card-url:" + id;
+    const blob = state.cardPhotos.get(id);
+    let url = state.urls.get(key);
+    if (url && state.urls.get(key + ":blob") === blob) return url;
+    if (url) { try { URL.revokeObjectURL(url); } catch (e) {} }
+    url = URL.createObjectURL(blob);
+    state.urls.set(key, url);
+    state.urls.set(key + ":blob", blob);
+    return url;
+  }
+
+  /* ------------------------------------------------------------ 받은 명함 목록 */
+  function filteredCards() {
+    const q = state.q.trim().toLowerCase();
+    return state.cards
+      .filter((c) => state.activeCat === "전체" || c.cat === state.activeCat)
+      .filter((c) => {
+        if (!q) return true;
+        return [c.name, c.company, c.role, c.phone, c.email, c.addr, c.memo, c.cat]
+          .join(" ").toLowerCase().indexOf(q) !== -1;
+      })
+      .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  }
+
+  function renderCards() {
+    $("countPill").textContent = state.cards.length + "장";
+    const grid = $("cardGrid");
+    const list = filteredCards();
+
+    if (list.length === 0) {
+      grid.innerHTML = state.cards.length === 0
+        ? '<div class="empty"><b>받은 명함이 아직 없어요.</b><br>받은 명함을 찍어 두면 여기서 바로 찾아보고 연락할 수 있어요.<br>아래 <b>＋ 새 명함</b>으로 추가해 보세요.</div>'
+        : '<div class="empty">조건에 맞는 명함이 없어요.</div>';
+      return;
+    }
+
+    grid.innerHTML = list.map((c) => {
+      const photo = c.hasPhoto && state.cardPhotos.has(c.id) ? cardPhotoUrl(c.id) : "";
+      return '' +
+        '<article class="bcard" data-id="' + esc(c.id) + '" tabindex="0">' +
+          '<div class="bcard-top">' +
+            '<div style="min-width:0">' +
+              '<div class="bcard-company">' + esc(c.company || "소속 미입력") + '</div>' +
+              '<h3 class="bcard-name">' + esc(c.name) + '</h3>' +
+              '<div class="bcard-role">' + esc(c.role || "") + '</div>' +
+            '</div>' +
+            (photo ? '<img class="bcard-thumb" src="' + photo + '" alt="' + esc(c.name) + ' 명함">' : '') +
+          '</div>' +
+          '<div class="bcard-bottom">' +
+            '<div class="bcard-contact">' +
+              (c.phone ? '<span class="bcard-phone">' + esc(c.phone) + '</span>' : '') +
+              (c.email ? '<span class="bcard-email">' + esc(c.email) + '</span>' : '') +
+            '</div>' +
+            '<span class="bcard-cat">' + esc(c.cat || "기타") + '</span>' +
+          '</div>' +
+        '</article>';
+    }).join("");
+
+    grid.querySelectorAll(".bcard").forEach((el) => {
+      el.addEventListener("click", () => openDetail(el.dataset.id));
+    });
+  }
+
+  /* ------------------------------------------------------------ 받은 명함 상세 */
+  function openDetail(id) {
+    const c = state.cards.find((x) => x.id === id);
+    if (!c) return;
+    state.detailId = id;
+    state.delConfirm = false;
+
+    $("dTitle").textContent = c.name + (c.role ? " · " + c.role : "");
+    const photoEl = $("dPhoto");
+    if (c.hasPhoto && state.cardPhotos.has(c.id)) {
+      photoEl.src = cardPhotoUrl(c.id);
+      photoEl.hidden = false;
+    } else {
+      photoEl.removeAttribute("src");
+      photoEl.hidden = true;
+    }
+
+    const rows = [
+      ["소속", c.company], ["직함", c.role], ["전화", c.phone],
+      ["이메일", c.email], ["주소", c.addr], ["분류", c.cat], ["메모", c.memo]
+    ].filter((r) => r[1]);
+    $("dBody").innerHTML = rows.map(([k, v]) =>
+      '<div class="detail-row"><span class="detail-lbl">' + esc(k) + '</span>' +
+      '<span class="detail-val">' + esc(v) + '</span></div>').join("");
+
+    const telHref = c.phone ? "tel:" + String(c.phone).replace(/[^0-9+]/g, "") : "";
+    const mailHref = c.email ? "mailto:" + encodeURIComponent(c.email) : "";
+    $("dQuick").innerHTML =
+      (telHref
+        ? '<a class="qbtn primary" href="' + esc(telHref) + '">📞 전화</a>'
+        : '<span class="qbtn" aria-disabled="true" style="opacity:.4">📞 번호없음</span>') +
+      (mailHref
+        ? '<a class="qbtn" href="' + esc(mailHref) + '">✉️ 메일</a>'
+        : '<span class="qbtn" aria-disabled="true" style="opacity:.4">✉️ 메일없음</span>') +
+      '<button class="qbtn" type="button" id="vcfOneBtn">👤 연락처저장</button>';
+
+    $("vcfOneBtn").addEventListener("click", () => {
+      downloadVcf([c], (c.name || "contact") + ".vcf");
+      showToast("연락처 파일을 저장했어요");
+    });
+
+    renderDetailActions();
+    $("detailModal").classList.add("open");
+  }
+
+  function renderDetailActions() {
+    $("dActions").innerHTML =
+      '<button class="btn-ghost" type="button" id="editBtn">수정</button>' +
+      '<button class="btn-danger" type="button" id="delBtn">' +
+      (state.delConfirm ? "한 번 더 누르면 삭제" : "삭제") + '</button>';
+
+    $("editBtn").addEventListener("click", () => {
+      const id = state.detailId;
+      $("detailModal").classList.remove("open");
+      openForm(id);
+    });
+
+    $("delBtn").addEventListener("click", async () => {
+      if (!state.delConfirm) {
+        state.delConfirm = true;
+        renderDetailActions();
+        return;
+      }
+      const id = state.detailId;
+      state.cards = state.cards.filter((x) => x.id !== id);
+      persistCards();
+      await deleteBlob("card:" + id);
+      state.cardPhotos.delete(id);
+      $("detailModal").classList.remove("open");
+      renderCards();
+      showToast("명함을 삭제했어요");
+    });
+  }
+
+  /* ------------------------------------------------------------ 받은 명함 추가/수정 */
+  function openForm(editId) {
+    const c = editId ? state.cards.find((x) => x.id === editId) : null;
+    state.editingId = c ? c.id : null;
+    state.formPhotoBlob = c && state.cardPhotos.has(c.id) ? state.cardPhotos.get(c.id) : null;
+    state.formPhotoCleared = false;
+
+    $("fTitle").textContent = c ? "명함 수정" : "새 명함 등록";
+    $("fId").value = c ? c.id : "";
+    $("fName").value = c ? (c.name || "") : "";
+    $("fCat").value = c ? (c.cat || "기관·협회") : "기관·협회";
+    $("fCompany").value = c ? (c.company || "") : "";
+    $("fRole").value = c ? (c.role || "") : "";
+    $("fPhone").value = c ? (c.phone || "") : "";
+    $("fEmail").value = c ? (c.email || "") : "";
+    $("fAddr").value = c ? (c.addr || "") : "";
+    $("fMemo").value = c ? (c.memo || "") : "";
+    $("fPhotoInput").value = "";
+    $("fPhotoCam").value = "";
+    updatePhotoPreview();
+    $("formModal").classList.add("open");
+    setTimeout(() => { try { $("fName").focus(); } catch (e) {} }, 120);
+  }
+
+  function updatePhotoPreview() {
+    const prev = $("fPhotoPreview");
+    const clr = $("fPhotoClear");
+    if (state.formPhotoBlob) {
+      const key = "form-preview";
+      const old = state.urls.get(key);
+      if (old) { try { URL.revokeObjectURL(old); } catch (e) {} }
+      const url = URL.createObjectURL(state.formPhotoBlob);
+      state.urls.set(key, url);
+      prev.src = url;
+      prev.classList.add("show");
+      clr.style.display = "inline-block";
+    } else {
+      prev.removeAttribute("src");
+      prev.classList.remove("show");
+      clr.style.display = "none";
+    }
+  }
+
+  async function handleFormPhoto(file) {
+    if (!file) return;
+    try {
+      const out = await compressImage(file, 900, 0.8);
+      state.formPhotoBlob = out.blob;
+      state.formPhotoCleared = false;
+      updatePhotoPreview();
+      showToast("사진을 넣었어요");
+    } catch (e) {
+      showToast("사진을 넣지 못했어요");
+    }
+  }
+
+  $("cardForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("fName").value.trim();
+    if (!name) { showToast("이름을 적어 주세요"); return; }
+
+    const editId = state.editingId;
+    const id = editId || ("c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
+    const existing = editId ? state.cards.find((x) => x.id === editId) : null;
+
+    const item = {
+      id: id,
+      name: name,
+      cat: $("fCat").value,
+      company: $("fCompany").value.trim(),
+      role: $("fRole").value.trim(),
+      phone: $("fPhone").value.trim(),
+      email: $("fEmail").value.trim(),
+      addr: $("fAddr").value.trim(),
+      memo: $("fMemo").value.trim(),
+      hasPhoto: !!state.formPhotoBlob,
+      createdAt: (existing && existing.createdAt) || new Date().toISOString().slice(0, 10)
+    };
+
+    const prev = state.cards.slice();
+    if (existing) {
+      state.cards = state.cards.map((x) => (x.id === id ? item : x));
+    } else {
+      state.cards = state.cards.concat([item]);
+    }
+    if (!persistCards()) { state.cards = prev; return; }
+
+    if (state.formPhotoBlob) {
+      await saveBlob("card:" + id, { blob: state.formPhotoBlob, savedAt: Date.now() });
+      state.cardPhotos.set(id, state.formPhotoBlob);
+    } else {
+      await deleteBlob("card:" + id);
+      state.cardPhotos.delete(id);
+    }
+
+    $("formModal").classList.remove("open");
+    renderCards();
+    showToast(existing ? "명함을 수정했어요" : "새 명함을 저장했어요");
+  });
+
+  /* ------------------------------------------------------------ 내보내기 */
+  function downloadBlobFile(blob, filename) {
+    triggerDownload(blob, filename);
+  }
+
+  function downloadVcf(cards, filename) {
+    const vcf = cards.map((c) => [
+      "BEGIN:VCARD",
+      "VERSION:3.0",
+      "FN:" + (c.name || ""),
+      c.company ? "ORG:" + c.company : "",
+      c.role ? "TITLE:" + c.role : "",
+      c.phone ? "TEL;TYPE=WORK,VOICE:" + c.phone : "",
+      c.email ? "EMAIL:" + c.email : "",
+      c.addr ? "ADR:;;" + c.addr : "",
+      c.memo ? "NOTE:" + String(c.memo).replace(/\n/g, " ") : "",
+      "END:VCARD"
+    ].filter(Boolean).join("\r\n")).join("\r\n");
+    downloadBlobFile(new Blob([vcf], { type: "text/vcard;charset=utf-8" }), filename);
+  }
+
+  async function exportJson() {
+    const payload = {
+      app: "my-namecard",
+      version: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      cards: []
+    };
+    for (const c of state.cards) {
+      const copy = Object.assign({}, c);
+      if (c.hasPhoto && state.cardPhotos.has(c.id)) {
+        try { copy.photo = await blobToDataUrl(state.cardPhotos.get(c.id)); } catch (e) {}
+      }
+      payload.cards.push(copy);
+    }
+    downloadBlobFile(
+      new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
+      "내명함첩-백업-" + new Date().toISOString().slice(0, 10) + ".json"
+    );
+    showToast("백업 파일을 저장했어요");
+  }
+
+  async function importJson(text) {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { showToast("백업 파일을 읽지 못했어요"); return; }
+    const incoming = Array.isArray(data) ? data : (data && Array.isArray(data.cards) ? data.cards : null);
+    if (!incoming) { showToast("명함첩 백업 파일이 아니에요"); return; }
+
+    let added = 0, updated = 0;
+    for (const raw of incoming) {
+      if (!raw || !raw.name) continue;
+      const id = raw.id || ("c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
+      const item = {
+        id: id,
+        name: String(raw.name),
+        cat: raw.cat || "기타",
+        company: raw.company || "",
+        role: raw.role || "",
+        phone: raw.phone || "",
+        email: raw.email || "",
+        addr: raw.addr || "",
+        memo: raw.memo || "",
+        hasPhoto: !!raw.photo || !!raw.hasPhoto,
+        createdAt: raw.createdAt || new Date().toISOString().slice(0, 10)
+      };
+      const idx = state.cards.findIndex((x) => x.id === id || (x.name === item.name && x.phone === item.phone));
+      if (idx >= 0) { item.id = state.cards[idx].id; state.cards[idx] = item; updated++; }
+      else { state.cards.push(item); added++; }
+
+      if (raw.photo && /^data:image\//.test(raw.photo)) {
+        const blob = dataUrlToBlob(raw.photo);
+        await saveBlob("card:" + item.id, { blob: blob, savedAt: Date.now() });
+        state.cardPhotos.set(item.id, blob);
+      }
+    }
+    persistCards();
+    await loadCardPhotos();
+    renderCards();
+    showToast("명함 " + added + "건을 더했어요" + (updated ? " (" + updated + "건 갱신)" : ""));
+  }
+
+  /* ------------------------------------------------------------ 이벤트 연결 */
+  const inputs = {
+    frontPick: null, frontCam: null, backPick: null, backCam: null
+  };
+  function ensureInput(side, cam) {
+    const key = side + (cam ? "Cam" : "Pick");
+    if (inputs[key]) return inputs[key];
+    const el = document.createElement("input");
+    el.type = "file";
+    el.accept = "image/*";
+    if (cam) el.setAttribute("capture", "environment");
+    el.hidden = true;
+    document.body.appendChild(el);
+    el.addEventListener("change", () => {
+      const file = el.files && el.files[0];
+      el.value = "";
+      if (file) handleMyPhoto(side, file);
+    });
+    inputs[key] = el;
+    return el;
+  }
+
+  ["front", "back"].forEach((side) => {
+    const slot = $(side === "front" ? "slotFront" : "slotBack");
+    slot.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-act]");
+      const act = btn ? btn.dataset.act : null;
+      if (act === "cam") { ensureInput(side, true).click(); return; }
+      if (act === "pick" || act === "change") { ensureInput(side, false).click(); return; }
+      if (act === "clear") { clearMyPhoto(side); return; }
+      if (state[side]) openView(side);
+      else ensureInput(side, false).click();
+    });
+    slot.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (state[side]) openView(side);
+        else ensureInput(side, false).click();
+      }
+    });
+  });
+
+  $("sendBothBtn").addEventListener("click", sendBoth);
+  $("sendFrontOnly").addEventListener("click", () => sendOne("front"));
+  $("sendBackOnly").addEventListener("click", () => sendOne("back"));
+
+  $("vClose").addEventListener("click", () => $("viewModal").classList.remove("open"));
+  $("vChange").addEventListener("click", () => {
+    const side = state.viewSide;
+    $("viewModal").classList.remove("open");
+    ensureInput(side, false).click();
+  });
+  $("vClear").addEventListener("click", () => {
+    const side = state.viewSide;
+    $("viewModal").classList.remove("open");
+    clearMyPhoto(side);
+  });
+
+  $("searchInput").addEventListener("input", (e) => {
+    state.q = e.target.value;
+    $("searchClear").classList.toggle("show", state.q.length > 0);
+    renderCards();
+  });
+  $("searchClear").addEventListener("click", () => {
+    state.q = "";
+    $("searchInput").value = "";
+    $("searchClear").classList.remove("show");
+    renderCards();
+  });
+
+  $("catChips").querySelectorAll(".chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      $("catChips").querySelectorAll(".chip").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.activeCat = btn.dataset.cat;
+      renderCards();
+    });
+  });
+
+  $("addBtn").addEventListener("click", () => openForm(null));
+  $("dClose").addEventListener("click", () => $("detailModal").classList.remove("open"));
+  $("fClose").addEventListener("click", () => $("formModal").classList.remove("open"));
+  $("detailModal").addEventListener("click", (e) => {
+    if (e.target === $("detailModal")) $("detailModal").classList.remove("open");
+  });
+  $("formModal").addEventListener("click", (e) => {
+    if (e.target === $("formModal")) $("formModal").classList.remove("open");
+  });
+  $("viewModal").addEventListener("click", (e) => {
+    if (e.target === $("viewModal")) $("viewModal").classList.remove("open");
+  });
+
+  $("fPhotoBtn").addEventListener("click", () => $("fPhotoInput").click());
+  $("fPhotoInput").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (f) handleFormPhoto(f);
+  });
+  $("fPhotoCam").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (f) handleFormPhoto(f);
+  });
+  $("fPhotoClear").addEventListener("click", () => {
+    state.formPhotoBlob = null;
+    state.formPhotoCleared = true;
+    updatePhotoPreview();
+  });
+
+  $("exportVcfBtn").addEventListener("click", () => {
+    if (state.cards.length === 0) { showToast("저장할 명함이 없어요"); return; }
+    downloadVcf(state.cards, "내명함첩-연락처.vcf");
+    showToast("연락처 파일(.vcf) " + state.cards.length + "건을 저장했어요");
+  });
+  $("exportJsonBtn").addEventListener("click", exportJson);
+  $("importJsonBtn").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    const fr = new FileReader();
+    fr.onload = () => importJson(String(fr.result));
+    fr.onerror = () => showToast("백업 파일을 읽지 못했어요");
+    fr.readAsText(f);
+  });
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    state.installPrompt = e;
+    $("installBtn").hidden = false;
+  });
+  $("installBtn").addEventListener("click", async () => {
+    if (!state.installPrompt) { showToast("브라우저 메뉴에서 '홈 화면에 추가'를 눌러 주세요"); return; }
+    state.installPrompt.prompt();
+    try {
+      const choice = await state.installPrompt.userChoice;
+      showToast(choice && choice.outcome === "accepted" ? "홈 화면에 추가했어요" : "언제든 다시 추가할 수 있어요");
+    } catch (e) {}
+    state.installPrompt = null;
+    $("installBtn").hidden = true;
+  });
+  window.addEventListener("appinstalled", () => {
+    $("installBox").hidden = true;
+  });
+
+  /* ------------------------------------------------------------ 시작 */
+  async function init() {
+    loadCards();
+    await loadCardPhotos();
+
+    try {
+      const [f, b] = await Promise.all([loadBlob("my:front"), loadBlob("my:back")]);
+      state.front = f;
+      state.back = b;
+    } catch (e) {}
+
+    renderMyCard();
+    renderCards();
+
+    if ("serviceWorker" in navigator) {
+      const registerSW = () => { navigator.serviceWorker.register("sw.js").catch(() => {}); };
+      if (document.readyState === "complete") registerSW();
+      else window.addEventListener("load", registerSW);
+    }
+  }
+
+  window.__myNameCard = {
+    version: APP_VERSION,
+    state: state,
+    sendBoth: sendBoth,
+    compressImage: compressImage,
+    shareFiles: shareFiles
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>
