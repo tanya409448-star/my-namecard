@@ -183,17 +183,24 @@
     border-radius: 8px; cursor: pointer;
   }
 
-  /* ---------- install ---------- */
-  .install-box {
-    background: var(--bg-soft); border-radius: 14px; padding: 12px 14px;
-    margin-bottom: 20px; font-size: 12.5px; color: var(--ink-muted);
+  /* ---------- install (맨 위 한 줄 안내) ---------- */
+  .install-line {
+    display: flex; align-items: center; gap: 7px;
+    margin-bottom: 12px; padding: 7px 10px;
+    background: var(--bg-soft); border-radius: 10px;
+    font-size: 11px; color: var(--ink-muted); line-height: 1.4;
   }
-  .install-box b { color: var(--ink); font-weight: 600; }
-  .install-title { font-weight: 700; color: var(--ink); font-size: 13px; margin-bottom: 4px; }
-  .install-btn {
-    margin-top: 9px; border: 0; border-radius: 9px; background: var(--accent);
-    color: var(--accent-ink); font-family: var(--font-sans); font-size: 12.5px;
-    font-weight: 600; padding: 8px 12px; cursor: pointer;
+  .install-line b { color: var(--ink); font-weight: 600; }
+  .install-line-text { flex: 1; min-width: 0; }
+  .install-line-btn {
+    flex-shrink: 0; border: 0; border-radius: 7px; background: var(--accent);
+    color: var(--accent-ink); font-family: var(--font-sans); font-size: 11.5px;
+    font-weight: 700; padding: 5px 9px; cursor: pointer;
+  }
+  .install-line-close {
+    flex-shrink: 0; border: 0; background: transparent; color: var(--ink-faint);
+    font-family: var(--font-sans); font-size: 13px; line-height: 1;
+    padding: 3px 1px; cursor: pointer;
   }
 
   /* ---------- section ---------- */
@@ -260,10 +267,6 @@
     color: var(--ink); margin: 0; line-height: 1.25;
   }
   .bcard-role { font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
-  .bcard-thumb {
-    width: 48px; height: 32px; border-radius: 6px; object-fit: cover;
-    border: 1px solid var(--line); flex-shrink: 0; background: var(--bg-soft);
-  }
   .bcard-bottom {
     padding-left: 6px; margin-top: 14px; padding-top: 10px;
     border-top: 1px dashed var(--line);
@@ -284,6 +287,11 @@
     border-radius: var(--radius); font-size: 13.5px; line-height: 1.6;
   }
   .empty b { color: var(--ink); }
+  .empty-import {
+    margin-top: 14px; border: 0; border-radius: 10px; background: var(--accent);
+    color: var(--accent-ink); font-family: var(--font-sans); font-size: 13.5px;
+    font-weight: 600; padding: 10px 16px; cursor: pointer;
+  }
 
   .footer-tools {
     margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
@@ -292,6 +300,10 @@
     border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink-muted);
     font-family: var(--font-sans); font-size: 12.5px; padding: 8px 12px;
     border-radius: 10px; cursor: pointer;
+  }
+  .tool-btn.import {
+    border-color: rgba(176, 125, 60, 0.55); background: var(--gold-soft);
+    color: var(--ink); font-weight: 600;
   }
 
   /* ---------- fab ---------- */
@@ -329,9 +341,16 @@
     width: 32px; height: 32px; border-radius: 999px; font-size: 16px; cursor: pointer;
   }
 
+  .d-media { margin-bottom: 14px; }
   .detail-photo {
     width: 100%; max-height: 240px; object-fit: contain; background: var(--bg-soft);
-    border-radius: 12px; margin-bottom: 14px; border: 1px solid var(--line);
+    border-radius: 12px; margin-bottom: 8px; border: 1px solid var(--line);
+  }
+  .d-media-btns { display: flex; gap: 6px; }
+  .mini-chip {
+    border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink-muted);
+    font-family: var(--font-sans); font-size: 11.5px; padding: 5px 9px;
+    border-radius: 8px; cursor: pointer;
   }
   .detail-box {
     background: var(--bg); border-radius: 12px; padding: 14px; margin-bottom: 14px;
@@ -417,6 +436,13 @@
     <div class="count-pill" id="countPill">0장</div>
   </header>
 
+  <!-- ============ 홈 화면 추가 (맨 위 한 줄) ============ -->
+  <div class="install-line" id="installLine">
+    <span class="install-line-text">📲 홈 화면 추가: <b>안드로이드</b> 크롬 ⋮ → 홈 화면에 추가 · <b>아이폰</b> 사파리 공유 → 홈 화면에 추가</span>
+    <button class="install-line-btn" id="installBtn" type="button" hidden>설치</button>
+    <button class="install-line-close" id="installClose" type="button" aria-label="설치 안내 닫기">✕</button>
+  </div>
+
   <!-- ============ 내 명함 (앞 · 뒤) ============ -->
   <section class="mycard-box" aria-label="내 명함 앞면과 뒷면">
     <div class="mycard-head">
@@ -477,17 +503,6 @@
     </div>
   </section>
 
-  <!-- ============ 홈 화면 설치 안내 ============ -->
-  <section class="install-box" id="installBox">
-    <div class="install-title">📲 휴대폰 홈 화면에 두고 쓰기</div>
-    <div>
-      <b>안드로이드 크롬</b>: 오른쪽 위 ⋮ → <b>앱 설치</b>(또는 '홈 화면에 추가')<br>
-      <b>아이폰 사파리</b>: 아래 공유 버튼 → <b>홈 화면에 추가</b><br>
-      한 번 추가하면 인터넷 없이도 열려요.
-    </div>
-    <button class="install-btn" id="installBtn" type="button" hidden>홈 화면에 추가</button>
-  </section>
-
   <!-- ============ 받은 명함첩 ============ -->
   <div class="section-label">받은 명함첩</div>
 
@@ -513,7 +528,7 @@
   <div class="footer-tools">
     <button class="tool-btn" id="exportVcfBtn" type="button">📇 전체 연락처(.vcf) 저장</button>
     <button class="tool-btn" id="exportJsonBtn" type="button">💾 백업(.json) 내보내기</button>
-    <button class="tool-btn" id="importJsonBtn" type="button">📥 백업 불러오기</button>
+    <button class="tool-btn import" id="importJsonBtn" type="button">📥 백업 불러오기</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
   </div>
 </div>
@@ -542,7 +557,13 @@
       <h2 class="sheet-title" id="dTitle">명함 상세</h2>
       <button class="close-btn" id="dClose" type="button">✕</button>
     </div>
-    <img class="detail-photo" id="dPhoto" alt="명함 사진" hidden>
+    <div class="d-media" id="dMedia" hidden>
+      <img class="detail-photo" id="dPhoto" alt="명함 사진">
+      <div class="d-media-btns">
+        <button class="mini-chip" id="dPhotoChange" type="button">🖼️ 사진 바꾸기</button>
+        <button class="mini-chip" id="dPhotoRemove" type="button">사진 빼기</button>
+      </div>
+    </div>
     <div class="detail-box" id="dBody"></div>
     <div class="quick-actions" id="dQuick"></div>
     <div class="edit-actions" id="dActions"></div>
@@ -561,7 +582,8 @@
       <div class="form-group">
         <label class="form-label">명함 사진 (선택)</label>
         <div class="photo-picker">
-          <button class="btn-ghost" id="fPhotoBtn" type="button" style="padding:7px 11px;font-size:12.5px">📷 사진 넣기</button>
+          <button class="btn-ghost" id="fPhotoCamBtn" type="button" style="padding:7px 11px;font-size:12.5px">📷 찍기</button>
+          <button class="btn-ghost" id="fPhotoBtn" type="button" style="padding:7px 11px;font-size:12.5px">🖼️ 고르기</button>
           <img id="fPhotoPreview" class="photo-preview" alt="미리보기">
           <button id="fPhotoClear" type="button" class="btn-ghost" style="padding:5px 9px;font-size:12px;display:none">사진 빼기</button>
           <input id="fPhotoInput" type="file" accept="image/*" hidden>
@@ -622,7 +644,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "1.0.0";
+  const APP_VERSION = "1.1.0";
   const ME = { name: "이정아", phone: "010-8854-4879", email: "tanya409448@gmail.com" };
   const CARDS_KEY = "namecard-book:cards:v1";
   const META_KEY = "namecard-book:meta:v1";
@@ -1098,13 +1120,15 @@
 
     if (list.length === 0) {
       grid.innerHTML = state.cards.length === 0
-        ? '<div class="empty"><b>받은 명함이 아직 없어요.</b><br>받은 명함을 찍어 두면 여기서 바로 찾아보고 연락할 수 있어요.<br>아래 <b>＋ 새 명함</b>으로 추가해 보세요.</div>'
+        ? '<div class="empty"><b>받은 명함이 아직 없어요.</b><br>예전에 내보낸 백업(.json) 파일이 있으면 여기서 한 번에 넣을 수 있어요.' +
+            '<br><button class="empty-import" id="emptyImportBtn" type="button">📥 백업(.json) 불러오기</button></div>'
         : '<div class="empty">조건에 맞는 명함이 없어요.</div>';
+      const emptyImport = grid.querySelector("#emptyImportBtn");
+      if (emptyImport) emptyImport.addEventListener("click", () => $("importFile").click());
       return;
     }
 
     grid.innerHTML = list.map((c) => {
-      const photo = c.hasPhoto && state.cardPhotos.has(c.id) ? cardPhotoUrl(c.id) : "";
       return '' +
         '<article class="bcard" data-id="' + esc(c.id) + '" tabindex="0">' +
           '<div class="bcard-top">' +
@@ -1113,7 +1137,6 @@
               '<h3 class="bcard-name">' + esc(c.name) + '</h3>' +
               '<div class="bcard-role">' + esc(c.role || "") + '</div>' +
             '</div>' +
-            (photo ? '<img class="bcard-thumb" src="' + photo + '" alt="' + esc(c.name) + ' 명함">' : '') +
           '</div>' +
           '<div class="bcard-bottom">' +
             '<div class="bcard-contact">' +
@@ -1141,10 +1164,10 @@
     const photoEl = $("dPhoto");
     if (c.hasPhoto && state.cardPhotos.has(c.id)) {
       photoEl.src = cardPhotoUrl(c.id);
-      photoEl.hidden = false;
+      $("dMedia").hidden = false;
     } else {
       photoEl.removeAttribute("src");
-      photoEl.hidden = true;
+      $("dMedia").hidden = true;
     }
 
     const rows = [
@@ -1176,10 +1199,17 @@
   }
 
   function renderDetailActions() {
+    const c = state.cards.find((x) => x.id === state.detailId);
+    const hasPhoto = !!(c && c.hasPhoto && state.cardPhotos.has(c.id));
+
     $("dActions").innerHTML =
+      (hasPhoto ? "" : '<button class="btn-ghost" type="button" id="dAddPhoto">📷 사진 추가</button>') +
       '<button class="btn-ghost" type="button" id="editBtn">수정</button>' +
       '<button class="btn-danger" type="button" id="delBtn">' +
       (state.delConfirm ? "한 번 더 누르면 삭제" : "삭제") + '</button>';
+
+    const addPhotoBtn = $("dAddPhoto");
+    if (addPhotoBtn) addPhotoBtn.addEventListener("click", () => pickCardPhoto(state.detailId));
 
     $("editBtn").addEventListener("click", () => {
       const id = state.detailId;
@@ -1202,6 +1232,57 @@
       renderCards();
       showToast("명함을 삭제했어요");
     });
+  }
+
+  /* ------------------------------------------------------------ 받은 명함 사진 (상세에서 찍기/고르기) */
+  let cardPhotoInput = null;
+  function pickCardPhoto(id, cam) {
+    if (!id) return;
+    if (cardPhotoInput) { try { cardPhotoInput.remove(); } catch (e) {} }
+    const el = document.createElement("input");
+    el.type = "file";
+    el.accept = "image/*";
+    if (cam) el.setAttribute("capture", "environment");
+    el.hidden = true;
+    el.addEventListener("change", async () => {
+      const f = el.files && el.files[0];
+      try { el.remove(); } catch (e) {}
+      cardPhotoInput = null;
+      if (f) await attachCardPhoto(id, f);
+    });
+    document.body.appendChild(el);
+    cardPhotoInput = el;
+    el.click();
+  }
+
+  async function attachCardPhoto(id, file) {
+    const c = state.cards.find((x) => x.id === id);
+    if (!c) return;
+    showToast("사진 준비 중…", 1200);
+    try {
+      const out = await compressImage(file, 900, 0.8);
+      await saveBlob("card:" + id, { blob: out.blob, savedAt: Date.now() });
+      state.cardPhotos.set(id, out.blob);
+      c.hasPhoto = true;
+      persistCards();
+      if (state.detailId === id) openDetail(id);
+      renderCards();
+      showToast("명함 사진을 넣었어요");
+    } catch (e) {
+      showToast("사진을 넣지 못했어요");
+    }
+  }
+
+  async function removeCardPhoto(id) {
+    const c = state.cards.find((x) => x.id === id);
+    if (!c) return;
+    await deleteBlob("card:" + id);
+    state.cardPhotos.delete(id);
+    c.hasPhoto = false;
+    persistCards();
+    if (state.detailId === id) openDetail(id);
+    renderCards();
+    showToast("명함 사진을 지웠어요");
   }
 
   /* ------------------------------------------------------------ 받은 명함 추가/수정 */
@@ -1466,6 +1547,8 @@
 
   $("addBtn").addEventListener("click", () => openForm(null));
   $("dClose").addEventListener("click", () => $("detailModal").classList.remove("open"));
+  $("dPhotoChange").addEventListener("click", () => pickCardPhoto(state.detailId));
+  $("dPhotoRemove").addEventListener("click", () => removeCardPhoto(state.detailId));
   $("fClose").addEventListener("click", () => $("formModal").classList.remove("open"));
   $("detailModal").addEventListener("click", (e) => {
     if (e.target === $("detailModal")) $("detailModal").classList.remove("open");
@@ -1478,6 +1561,7 @@
   });
 
   $("fPhotoBtn").addEventListener("click", () => $("fPhotoInput").click());
+  $("fPhotoCamBtn").addEventListener("click", () => $("fPhotoCam").click());
   $("fPhotoInput").addEventListener("change", (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = "";
@@ -1511,10 +1595,18 @@
     fr.readAsText(f);
   });
 
+  function hideInstallLine(remember) {
+    $("installLine").hidden = true;
+    $("installBtn").hidden = true;
+    if (remember) writeMeta({ installDismissed: Date.now() });
+  }
+
+  $("installClose").addEventListener("click", () => hideInstallLine(true));
+
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     state.installPrompt = e;
-    $("installBtn").hidden = false;
+    if (!$("installLine").hidden) $("installBtn").hidden = false;
   });
   $("installBtn").addEventListener("click", async () => {
     if (!state.installPrompt) { showToast("브라우저 메뉴에서 '홈 화면에 추가'를 눌러 주세요"); return; }
@@ -1526,14 +1618,20 @@
     state.installPrompt = null;
     $("installBtn").hidden = true;
   });
-  window.addEventListener("appinstalled", () => {
-    $("installBox").hidden = true;
-  });
+  window.addEventListener("appinstalled", () => hideInstallLine(false));
 
   /* ------------------------------------------------------------ 시작 */
   async function init() {
     loadCards();
     await loadCardPhotos();
+
+    const meta = readMeta();
+    if (meta.installDismissed) $("installLine").hidden = true;
+    try {
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
+        $("installLine").hidden = true;
+      }
+    } catch (e) {}
 
     try {
       const [f, b] = await Promise.all([loadBlob("my:front"), loadBlob("my:back")]);
@@ -1555,6 +1653,8 @@
     version: APP_VERSION,
     state: state,
     sendBoth: sendBoth,
+    attachCardPhoto: attachCardPhoto,
+    removeCardPhoto: removeCardPhoto,
     compressImage: compressImage,
     shareFiles: shareFiles
   };
