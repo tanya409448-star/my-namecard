@@ -1210,15 +1210,25 @@
     return href;
   }
 
+  function smsByteLen(str) {
+    // 문자(SMS) 90바이트 기준: 한글·기타 글자는 2바이트, 영문·숫자·기호는 1바이트
+    let bytes = 0;
+    const s = String(str || "");
+    for (let i = 0; i < s.length; i++) bytes += s.charCodeAt(i) > 127 ? 2 : 1;
+    return bytes;
+  }
+
   function updateSmsHref() {
     const a = $("smsOpenBtn");
     a.setAttribute("href", smsHref());
     const digits = digitsOnly($("smsPhone").value);
     a.style.opacity = digits.length >= 8 ? "1" : "0.6";
-    const len = ($("smsBody").value || "").length;
+    const body = $("smsBody").value || "";
+    const bytes = smsByteLen(body);
     const charEl = $("smsChar");
-    charEl.textContent = len + "자" + (len > 45 ? " · 45자를 넘으면 장문(MMS)으로 보내져요" : "");
-    charEl.classList.toggle("warn", len > 45);
+    charEl.textContent = body.length + "자 · " + bytes + "바이트" +
+      (bytes > 90 ? " · 90바이트를 넘으면 장문(MMS)으로 보내져요" : "");
+    charEl.classList.toggle("warn", bytes > 90);
   }
 
   function openSms() {
