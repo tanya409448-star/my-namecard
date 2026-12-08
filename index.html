@@ -176,6 +176,48 @@
     margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
     font-size: 11.5px; color: var(--ink-faint);
   }
+
+  /* ---------- 번호 입력해 문자로 보내기 ---------- */
+  .btn-sms-entry {
+    width: 100%; height: 46px; margin-top: 10px; border-radius: 12px;
+    border: 1px solid rgba(31, 58, 82, 0.30); background: var(--bg-elev); color: var(--accent);
+    font-family: var(--font-sans); font-size: 14.5px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-sms-entry:active { transform: scale(0.99); }
+  @media (prefers-color-scheme: dark) { .btn-sms-entry { border-color: rgba(212, 169, 106, 0.45); } }
+
+  .sms-actions { display: grid; gap: 8px; margin-top: 2px; }
+  .btn-sms-open {
+    width: 100%; height: 52px; border: 0; border-radius: 13px;
+    background: var(--accent); color: var(--accent-ink); text-decoration: none;
+    font-family: var(--font-sans); font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    box-shadow: 0 6px 18px rgba(31, 58, 82, 0.20); cursor: pointer;
+  }
+  .btn-sms-open:active { transform: scale(0.99); }
+  .btn-sms-share {
+    width: 100%; height: 44px; border-radius: 11px;
+    border: 1px solid rgba(176, 125, 60, 0.55); background: var(--gold-soft); color: var(--ink);
+    font-family: var(--font-sans); font-size: 14px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .sms-note {
+    font-size: 11.5px; color: var(--ink-muted); text-align: center; line-height: 1.45; margin-top: 1px;
+  }
+  .sms-note b { color: var(--ink); }
+  .sms-recent {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 7px;
+  }
+  .sms-recent-label { font-size: 11px; color: var(--ink-faint); }
+  .sms-chip {
+    border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink);
+    font-family: var(--font-mono); font-size: 12px; padding: 5px 9px;
+    border-radius: 999px; cursor: pointer;
+  }
+  .sms-chip:active { background: var(--bg-soft); }
+  .sms-char { font-size: 11px; color: var(--ink-faint); text-align: right; margin-top: 4px; }
+  .sms-char.warn { color: var(--gold); }
   .one-by-one .lbl { margin-right: auto; }
   .one-by-one button {
     border: 1px solid var(--line); background: transparent; color: var(--ink-muted);
@@ -496,6 +538,10 @@
     </button>
     <div class="send-hint" id="sendHint">앞면과 뒷면을 모두 올리면 두 장이 한 번에 전송돼요</div>
 
+    <button class="btn-sms-entry" id="smsEntryBtn" type="button">
+      📱 번호 입력해 문자로 보내기
+    </button>
+
     <div class="one-by-one" id="oneByOne" hidden>
       <span class="lbl">한 장만 필요할 때</span>
       <button type="button" data-side="front" id="sendFrontOnly">앞면만</button>
@@ -640,12 +686,43 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<!-- 번호 입력해 문자로 보내기 -->
+<div class="backdrop" id="smsModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="smsTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="smsTitle">📱 문자로 명함 보내기</h2>
+      <button class="close-btn" id="smsClose" type="button" aria-label="닫기">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="smsPhone">받는 분 전화번호</label>
+      <input class="form-input" id="smsPhone" type="tel" inputmode="numeric" autocomplete="tel"
+             placeholder="010-0000-0000" aria-describedby="smsRecent">
+      <div class="sms-recent" id="smsRecent" hidden></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="smsBody">함께 보낼 문구</label>
+      <textarea class="form-textarea" id="smsBody" rows="3"></textarea>
+      <div class="sms-char" id="smsChar">0자</div>
+    </div>
+
+    <div class="sms-actions">
+      <a class="btn-sms-open" id="smsOpenBtn" href="sms:" role="button">💬 문자 앱 바로 열기</a>
+      <button class="btn-sms-share" id="smsShareBtn" type="button">📤 명함 사진 2장 공유/저장</button>
+      <div class="sms-note">문자 앱이 열리면 본문에서 <b>📎</b> 버튼을 눌러 명함 사진을 붙여 주세요.</div>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   "use strict";
 
-  const APP_VERSION = "1.1.0";
+  const APP_VERSION = "1.2.0";
   const ME = { name: "이정아", phone: "010-8854-4879", email: "tanya409448@gmail.com" };
+  const DEFAULT_SMS_BODY = ME.name + " · AI 강사 · " + ME.phone + " · " + ME.email;
+  const SMS_RECENT_KEY = "namecard-book:sms:recent:v1";
   const CARDS_KEY = "namecard-book:cards:v1";
   const META_KEY = "namecard-book:meta:v1";
   const LS_PHOTO_PREFIX = "namecard-book:photo:";
@@ -1057,6 +1134,103 @@
     const f = fileFor(side);
     if (!f) return;
     shareFiles([f], ME.name + " 명함 " + (side === "front" ? "앞면" : "뒷면"));
+  }
+
+  /* ------------------------------------------------------------ 번호 입력해 문자로 보내기 */
+  function digitsOnly(v) {
+    return String(v == null ? "" : v).replace(/[^0-9]/g, "");
+  }
+
+  // 010-1234-5678 / 02-123-4567 / 1588-1234 같은 모양으로 하이픈을 넣는다.
+  function formatPhone(v) {
+    const d = digitsOnly(v).slice(0, 11);
+    if (!d) return "";
+    if (d.indexOf("02") === 0) {
+      if (d.length <= 2) return d;
+      if (d.length <= 5) return d.slice(0, 2) + "-" + d.slice(2);
+      if (d.length <= 9) return d.slice(0, 2) + "-" + d.slice(2, 5) + "-" + d.slice(5);
+      return d.slice(0, 2) + "-" + d.slice(2, 6) + "-" + d.slice(6);
+    }
+    if (/^(15|16|18)\d\d/.test(d)) {
+      // 대표번호 1588-1234 / 1600-0000
+      if (d.length <= 4) return d;
+      return d.slice(0, 4) + "-" + d.slice(4);
+    }
+    if (d.length <= 3) return d;
+    if (d.length <= 7) return d.slice(0, 3) + "-" + d.slice(3);
+    if (d.length <= 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+    return d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7);
+  }
+
+  function readSmsRecent() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SMS_RECENT_KEY) || "[]");
+      if (!Array.isArray(arr)) return [];
+      return arr.map(digitsOnly).filter((n) => n.length >= 8).slice(0, 4);
+    } catch (e) { return []; }
+  }
+
+  function renderSmsRecent() {
+    const box = $("smsRecent");
+    const list = readSmsRecent();
+    box.innerHTML = "";
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    const lbl = document.createElement("span");
+    lbl.className = "sms-recent-label";
+    lbl.textContent = "최근:";
+    box.appendChild(lbl);
+    list.forEach((n) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sms-chip";
+      b.textContent = formatPhone(n);
+      b.addEventListener("click", () => {
+        $("smsPhone").value = formatPhone(n);
+        updateSmsHref();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function rememberSmsNumber(digits) {
+    const list = readSmsRecent().filter((n) => n !== digits);
+    list.unshift(digits);
+    try { localStorage.setItem(SMS_RECENT_KEY, JSON.stringify(list.slice(0, 4))); } catch (e) {}
+    renderSmsRecent();
+  }
+
+  // 안드로이드·iOS 기본 문자 앱이 번호와 본문을 채운 채 열리는 sms: 링크
+  function smsHref() {
+    const digits = digitsOnly($("smsPhone").value);
+    if (!digits) return "sms:";
+    const body = ($("smsBody").value || "").trim();
+    let href = "sms:" + digits;
+    if (body) href += "?body=" + encodeURIComponent($("smsBody").value);
+    return href;
+  }
+
+  function updateSmsHref() {
+    const a = $("smsOpenBtn");
+    a.setAttribute("href", smsHref());
+    const digits = digitsOnly($("smsPhone").value);
+    a.style.opacity = digits.length >= 8 ? "1" : "0.6";
+    const len = ($("smsBody").value || "").length;
+    const charEl = $("smsChar");
+    charEl.textContent = len + "자" + (len > 45 ? " · 45자를 넘으면 장문(MMS)으로 보내져요" : "");
+    charEl.classList.toggle("warn", len > 45);
+  }
+
+  function openSms() {
+    if (!$("smsBody").value) $("smsBody").value = DEFAULT_SMS_BODY;
+    renderSmsRecent();
+    updateSmsHref();
+    $("smsModal").classList.add("open");
+    setTimeout(() => { try { $("smsPhone").focus(); } catch (e) {} }, 140);
+  }
+
+  function closeSms() {
+    $("smsModal").classList.remove("open");
   }
 
   /* ------------------------------------------------------------ 받은 명함 데이터 */
@@ -1512,6 +1686,55 @@
   $("sendFrontOnly").addEventListener("click", () => sendOne("front"));
   $("sendBackOnly").addEventListener("click", () => sendOne("back"));
 
+  $("smsEntryBtn").addEventListener("click", openSms);
+  $("smsClose").addEventListener("click", closeSms);
+  $("smsModal").addEventListener("click", (e) => {
+    if (e.target === $("smsModal")) closeSms();
+  });
+
+  $("smsPhone").addEventListener("input", (e) => {
+    const el = e.target;
+    const raw = el.value;
+    const pos = el.selectionStart == null ? raw.length : el.selectionStart;
+    const typedDigits = digitsOnly(raw.slice(0, pos)).length;
+    const formatted = formatPhone(raw);
+    if (formatted !== raw) {
+      el.value = formatted;
+      // 타이핑하던 숫자 개수만큼 커서를 되돌려 놓는다
+      let idx = 0, seen = 0;
+      while (idx < formatted.length && seen < typedDigits) {
+        if (/[0-9]/.test(formatted.charAt(idx))) seen++;
+        idx++;
+      }
+      try { el.setSelectionRange(idx, idx); } catch (err) {}
+    }
+    updateSmsHref();
+  });
+
+  $("smsBody").addEventListener("input", updateSmsHref);
+
+  $("smsOpenBtn").addEventListener("click", (e) => {
+    const digits = digitsOnly($("smsPhone").value);
+    if (digits.length < 8) {
+      e.preventDefault();
+      showToast("받는 분 전화번호를 정확히 입력해 주세요 (8자리 이상)");
+      try { $("smsPhone").focus(); } catch (err) {}
+      return;
+    }
+    $("smsPhone").value = formatPhone(digits);
+    $("smsOpenBtn").setAttribute("href", smsHref());
+    rememberSmsNumber(digits);
+  });
+
+  $("smsShareBtn").addEventListener("click", () => {
+    const files = ["front", "back"].map(fileFor).filter(Boolean);
+    if (!files.length) {
+      showToast("명함 사진이 없어요. 앞면·뒷면을 먼저 올려 주세요.");
+      return;
+    }
+    shareFiles(files, ME.name + " 명함");
+  });
+
   $("vClose").addEventListener("click", () => $("viewModal").classList.remove("open"));
   $("vChange").addEventListener("click", () => {
     const side = state.viewSide;
@@ -1656,7 +1879,11 @@
     attachCardPhoto: attachCardPhoto,
     removeCardPhoto: removeCardPhoto,
     compressImage: compressImage,
-    shareFiles: shareFiles
+    shareFiles: shareFiles,
+    openSms: openSms,
+    smsHref: smsHref,
+    formatPhone: formatPhone,
+    defaultSmsBody: DEFAULT_SMS_BODY
   };
 
   init();

@@ -3,7 +3,7 @@
  * 파일을 고칠 때는 아래 CACHE_VERSION 을 올리세요 (예: my-namecard-v1 → my-namecard-v2).
  * 내 명함 사진과 받은 명함은 IndexedDB·localStorage에 있어서 이 캐시와는 별개입니다.
  */
-const CACHE_VERSION = 'my-namecard-v2';
+const CACHE_VERSION = 'my-namecard-v3';
 const ASSETS = [
   './',
   './index.html',
